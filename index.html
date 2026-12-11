@@ -1593,9 +1593,10 @@
 
     let CATEGORIES = getDefaultCategories();
 
+    const _today = new Date();
     let state = {
-      year: 2026,
-      month: 11, // December 2026 (0-indexed)
+      year: _today.getFullYear(),
+      month: _today.getMonth(), // Mois actuel dynamique (0-11)
       currency: 'Ar',
       darkMode: false,
       calcMode: 'paid', // 'paid' | 'all'
@@ -1611,14 +1612,16 @@
     let snackbarTimer = null;
 
     function getSampleData() {
+      const y = _today.getFullYear();
+      const m = _today.getMonth();
       return [
-        { id: 'tx_1', year: 2026, month: 11, type: 'revenue', amount: 2800000, title: 'Monthly Net Salary', category: 'Salary', recurring: true, paid: true },
-        { id: 'tx_2', year: 2026, month: 11, type: 'revenue', amount: 650000, title: 'Freelance UI Project', category: 'Freelance', recurring: false, paid: true },
-        { id: 'tx_3', year: 2026, month: 11, type: 'charge', amount: 750000, title: 'Apartment Rent', category: 'Rent/Housing', recurring: true, paid: false },
-        { id: 'tx_4', year: 2026, month: 11, type: 'charge', amount: 185000, title: 'Electricity & Fiber Internet', category: 'Utilities', recurring: true, paid: true },
-        { id: 'tx_5', year: 2026, month: 11, type: 'charge', amount: 460000, title: 'Groceries & Weekly Market', category: 'Food', recurring: false, paid: true },
-        { id: 'tx_6', year: 2026, month: 11, type: 'charge', amount: 210000, title: 'Fuel & Commute', category: 'Transport', recurring: true, paid: false },
-        { id: 'tx_7', year: 2026, month: 11, type: 'charge', amount: 350000, title: 'Emergency Savings', category: 'Savings', recurring: true, paid: false }
+        { id: 'tx_1', year: y, month: m, type: 'revenue', amount: 2800000, title: 'Monthly Net Salary', category: 'Salary', recurring: true, paid: true },
+        { id: 'tx_2', year: y, month: m, type: 'revenue', amount: 650000, title: 'Freelance UI Project', category: 'Freelance', recurring: false, paid: true },
+        { id: 'tx_3', year: y, month: m, type: 'charge', amount: 750000, title: 'Apartment Rent', category: 'Rent/Housing', recurring: true, paid: false },
+        { id: 'tx_4', year: y, month: m, type: 'charge', amount: 185000, title: 'Electricity & Fiber Internet', category: 'Utilities', recurring: true, paid: true },
+        { id: 'tx_5', year: y, month: m, type: 'charge', amount: 460000, title: 'Groceries & Weekly Market', category: 'Food', recurring: false, paid: true },
+        { id: 'tx_6', year: y, month: m, type: 'charge', amount: 210000, title: 'Fuel & Commute', category: 'Transport', recurring: true, paid: false },
+        { id: 'tx_7', year: y, month: m, type: 'charge', amount: 350000, title: 'Emergency Savings', category: 'Savings', recurring: true, paid: false }
       ];
     }
 
@@ -1685,45 +1688,14 @@
     }
 
     /**
-     * Registers an inline Service Worker on HTTPS hosts (like GitHub Pages)
-     * so the entire HTML app is cached locally and opens 100% offline.
+     * Registers a real same-origin Service Worker file (./sw.js)
+     * so Chrome on Android caches the app for true 100% offline launch.
      */
     function registerOfflineServiceWorker() {
       try {
         if (!('serviceWorker' in navigator)) return;
         if (!window.location.protocol.startsWith('http')) return;
-
-        const swCode = `
-          const CACHE_NAME = 'flowbudget-offline-v1';
-          self.addEventListener('install', (event) => {
-            self.skipWaiting();
-            event.waitUntil(
-              caches.open(CACHE_NAME).then((cache) => cache.addAll([self.registration.scope]))
-            );
-          });
-          self.addEventListener('activate', (event) => {
-            event.waitUntil(self.clients.claim());
-          });
-          self.addEventListener('fetch', (event) => {
-            if (event.request.method !== 'GET') return;
-            event.respondWith(
-              caches.match(event.request).then((cached) => {
-                const networkFetch = fetch(event.request).then((response) => {
-                  if (response && response.status === 200) {
-                    const copy = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-                  }
-                  return response;
-                }).catch(() => cached);
-                return cached || networkFetch;
-              })
-            );
-          });
-        `;
-
-        const blob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(swUrl).catch(() => {});
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       } catch (e) {}
     }
 
@@ -2638,14 +2610,16 @@
 
     function promptResetDemo() {
       closeSettingsModal();
+      const now = new Date();
+      const currentLabel = `${MONTH_NAMES[now.getMonth()]} ${now.getFullYear()}`;
       openConfirmModal(
         'Reset Sample Data?',
-        'Restore the default December 2026 sample budget items and categories?',
+        `Restore the default ${currentLabel} sample budget items and categories?`,
         () => {
           CATEGORIES = getDefaultCategories();
           state.transactions = getSampleData();
-          state.year = 2026;
-          state.month = 11;
+          state.year = now.getFullYear();
+          state.month = now.getMonth();
           persistPrefs();
           persistData();
           renderApp();
